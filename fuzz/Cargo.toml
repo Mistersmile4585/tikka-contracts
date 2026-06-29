@@ -15,6 +15,11 @@ name = "fuzz_finalize_raffle"
 path = "fuzz_targets/fuzz_finalize_raffle.rs"
 test = false
 
+[[bin]]
+name = "fuzz_winner_selection"
+path = "fuzz_targets/fuzz_winner_selection.rs"
+test = false
+
 [dependencies]
 # libfuzzer-sys wires rust code to LLVM libFuzzer
 libfuzzer-sys = "0.4"
