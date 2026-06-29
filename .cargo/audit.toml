@@ -1,0 +1,56 @@
+# cargo-audit configuration
+#
+# Controls how `cargo audit` (run in CI by .github/workflows/ci.yml) scans
+# Cargo.lock against the RustSec advisory database.
+#
+# CI fails on any unfixed advisory. To suppress a specific advisory you MUST
+# add its ID to `ignore` below together with a comment documenting *why* it is
+# safe to ignore and a link to the advisory and any tracking issue. Unjustified
+# entries should be rejected in review.
+#
+# Example:
+#   ignore = [
+#     # RUSTSEC-0000-0000: <crate> <= x.y.z — not exploitable here because the
+#     # vulnerable code path (<function>) is never reached. No upstream fix yet;
+#     # tracked in #<issue>. Revisit once <crate> publishes a patched release.
+#     "RUSTSEC-0000-0000",
+#   ]
+
+[advisories]
+# Suppressed advisories. Every entry MUST keep its justification comment.
+# All current entries are *informational* (unmaintained / unsound) advisories on
+# transitive dependencies pulled in by `soroban-sdk` (the Stellar SDK host/build
+# graph) or by the test-only `proptest` dev-dependency. None are exploitable
+# vulnerabilities, none are directly controllable from this workspace, and none
+# of the unsound code paths are reachable from the contracts. They are scoped to
+# build/host/test time and are not compiled into the `wasm32-unknown-unknown`
+# contract binaries. Re-evaluate whenever `soroban-sdk` / `proptest` are bumped.
+ignore = [
+    # RUSTSEC-2024-0388: `derivative` 2.2.0 unmaintained. Transitive via
+    # soroban-sdk -> soroban-env-host -> ark-* (proc-macro, build-time only).
+    # https://rustsec.org/advisories/RUSTSEC-2024-0388
+    "RUSTSEC-2024-0388",
+
+    # RUSTSEC-2024-0436: `paste` 1.0.15 unmaintained. Transitive via
+    # soroban-sdk -> soroban-env-host -> ark-ff / wasmi (proc-macro, build-time).
+    # https://rustsec.org/advisories/RUSTSEC-2024-0436
+    "RUSTSEC-2024-0436",
+
+    # RUSTSEC-2026-0190: `anyhow` unsoundness in `Error::downcast_mut()`.
+    # Transitive build/host dependency of the SDK toolchain; `downcast_mut` is
+    # never called by this workspace, and anyhow is not in the contract wasm.
+    # https://rustsec.org/advisories/RUSTSEC-2026-0190
+    "RUSTSEC-2026-0190",
+
+    # RUSTSEC-2026-0097: `rand` (0.8.5 and 0.9.2) unsound with a custom logger
+    # using `rand::rng()`. 0.8.5 comes via soroban-env-host -> ark-std; 0.9.2
+    # comes via the test-only `proptest` dev-dependency. The contracts use the
+    # Soroban host PRNG (`env.prng()`), never `rand::rng()`, and set no custom
+    # logger. https://rustsec.org/advisories/RUSTSEC-2026-0097
+    "RUSTSEC-2026-0097",
+]
+
+# Surface unmaintained / unsound crates as warnings so that the CI step's
+# `--deny warnings` turns *new* findings into failures instead of silently
+# passing. Already-reviewed findings are suppressed via `ignore` above.
+informational_warnings = ["unmaintained", "unsound"]
